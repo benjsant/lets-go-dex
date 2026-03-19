@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session, joinedload
 
 from core.db.session import get_db
-from core.models import Move, PokemonMove
+from core.models import Move, Pokemon, PokemonMove
 from core.schemas.move import MoveDetailSchema, MovePokemonSchema, MoveSummarySchema
 
 router = APIRouter(prefix="/moves", tags=["moves"])
@@ -62,8 +62,8 @@ def get_move(move_id: int, db: Session = Depends(get_db)):
         db.query(PokemonMove)
         .filter(PokemonMove.move_id == move_id)
         .options(
-            joinedload(PokemonMove.pokemon).joinedload("species"),
-            joinedload(PokemonMove.pokemon).joinedload("form"),
+            joinedload(PokemonMove.pokemon).joinedload(Pokemon.species),
+            joinedload(PokemonMove.pokemon).joinedload(Pokemon.form),
             joinedload(PokemonMove.learn_method),
         )
         .all()
