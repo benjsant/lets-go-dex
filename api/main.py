@@ -6,7 +6,15 @@ from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from api.middleware.security import verify_api_key
-from api.routes import chat_route, move_route, pokemon_route, tts_route, type_route
+from api.routes import (
+    chat_route,
+    form_route,
+    learn_method_route,
+    move_route,
+    pokemon_route,
+    tts_route,
+    type_route,
+)
 
 app = FastAPI(
     title="Let's Go Dex API",
@@ -33,6 +41,8 @@ api_deps = [Depends(verify_api_key)]
 app.include_router(pokemon_route.router, dependencies=api_deps)
 app.include_router(move_route.router, dependencies=api_deps)
 app.include_router(type_route.router, dependencies=api_deps)
+app.include_router(form_route.router, dependencies=api_deps)
+app.include_router(learn_method_route.router, dependencies=api_deps)
 app.include_router(tts_route.router, dependencies=api_deps)
 app.include_router(chat_route.router, dependencies=api_deps)
 
