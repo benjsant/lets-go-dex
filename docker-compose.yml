@@ -1,0 +1,203 @@
+services:
+  # ==========================================================================
+  # Database
+  # ==========================================================================
+  db:
+    image: pgvector/pgvector:pg16
+    container_name: dex_postgres
+    env_file:
+      - .env
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-letsgo_dex_db}
+      POSTGRES_USER: ${POSTGRES_USER:-letsgo_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set in .env}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "127.0.0.1:5432:5432"
+    networks:
+      - backend
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-letsgo_user} -d ${POSTGRES_DB:-letsgo_dex_db}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  pgadmin:
+    image: dpage/pgadmin4:8.1
+    container_name: dex_pgadmin
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      PGADMIN_DEFAULT_EMAIL: ${PGADMIN_EMAIL:-admin@letsgodex.com}
+      PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_PASSWORD:-admin}
+      PGADMIN_CONFIG_SERVER_MODE: 'False'
+    volumes:
+      - pgadmin_data:/var/lib/pgadmin
+    ports:
+      - "127.0.0.1:5050:80"
+    networks:
+      - backend
+    restart: unless-stopped
+
+  # ==========================================================================
+  # ETL Pipeline (one-shot)
+  # ==========================================================================
+  etl:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.etl
+    container_name: dex_etl
+    depends_on:
+      db:
+        condition: service_healthy
+    env_file:
+      - .env
+    environment:
+      PYTHONPATH: /app
+      POSTGRES_HOST: db
+      POSTGRES_PORT: 5432
+      POSTGRES_DB: ${POSTGRES_DB:-letsgo_dex_db}
+      POSTGRES_USER: ${POSTGRES_USER:-letsgo_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-letsgo_password}
+    volumes:
+      - ./etl:/app/etl
+      - ./core:/app/core
+      - ./data:/app/data
+    networks:
+      - backend
+    restart: "no"
+
+  # ==========================================================================
+  # API Backend
+  # ==========================================================================
+  api:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.api
+    container_name: dex_api
+    depends_on:
+      db:
+        condition: service_healthy
+      etl:
+        condition: service_completed_successfully
+    env_file:
+      - .env
+    environment:
+      PYTHONPATH: /app
+      POSTGRES_HOST: db
+      POSTGRES_PORT: 5432
+      POSTGRES_DB: ${POSTGRES_DB:-letsgo_dex_db}
+      POSTGRES_USER: ${POSTGRES_USER:-letsgo_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-letsgo_password}
+      SEARCH_API_URL: http://searxng:8888/search
+    volumes:
+      - ./api:/app/api
+      - ./core:/app/core
+      - ./tts:/app/tts
+      - ./rag:/app/rag
+      - ./data/audio_cache:/app/data/audio_cache
+    ports:
+      - "127.0.0.1:8080:8080"
+    networks:
+      - backend
+      - monitoring
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    restart: unless-stopped
+
+  # ==========================================================================
+  # Frontend (Next.js)
+  # ==========================================================================
+  frontend:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.frontend
+    container_name: dex_frontend
+    depends_on:
+      api:
+        condition: service_healthy
+    environment:
+      API_INTERNAL_URL: http://api:8080
+    ports:
+      - "3000:3000"
+    networks:
+      - backend
+    healthcheck:
+      test: ["CMD", "wget", "--spider", "-q", "http://localhost:3000"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+    restart: unless-stopped
+
+  # ==========================================================================
+  # Web Search (SearXNG — used by RAG web_search_tool)
+  # ==========================================================================
+  searxng:
+    image: searxng/searxng:latest
+    container_name: dex_searxng
+    environment:
+      - SEARXNG_SECRET_KEY=${SEARXNG_SECRET_KEY:?SEARXNG_SECRET_KEY must be set in .env}
+      - SEARXNG_BASE_URL=http://searxng:8888
+    volumes:
+      - ./docker/searxng:/etc/searxng:ro
+    networks:
+      - backend
+    restart: unless-stopped
+
+  # ==========================================================================
+  # Monitoring
+  # ==========================================================================
+  prometheus:
+    image: prom/prometheus:v2.47.0
+    container_name: dex_prometheus
+    volumes:
+      - ./docker/prometheus:/etc/prometheus
+      - prometheus_data:/prometheus
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--storage.tsdb.path=/prometheus'
+      - '--storage.tsdb.retention.time=15d'
+    ports:
+      - "127.0.0.1:9091:9090"
+    networks:
+      - monitoring
+    restart: unless-stopped
+
+  grafana:
+    image: grafana/grafana:10.1.0
+    container_name: dex_grafana
+    depends_on:
+      prometheus:
+        condition: service_started
+    environment:
+      - GF_SECURITY_ADMIN_USER=${GRAFANA_USER:-admin}
+      - GF_SECURITY_ADMIN_PASSWORD=${GRAFANA_PASSWORD:-admin}
+      - GF_AUTH_ANONYMOUS_ENABLED=false
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./docker/grafana/provisioning:/etc/grafana/provisioning
+      - ./docker/grafana/dashboards:/var/lib/grafana/dashboards
+    ports:
+      - "127.0.0.1:3001:3000"
+    networks:
+      - monitoring
+    restart: unless-stopped
+
+networks:
+  backend:
+    driver: bridge
+  monitoring:
+    driver: bridge
+
+volumes:
+  postgres_data:
+  pgadmin_data:
+  prometheus_data:
+  grafana_data:

@@ -1,0 +1,51 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+dist/
+build/
+.eggs/
+
+# Environment
+.env
+.venv/
+venv/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+
+# Data
+data/audio_cache/*.wav
+data/audio_cache/*.mp3
+*.parquet
+
+# Docker
+postgres_data/
+pgadmin_data/
+grafana_data/
+prometheus_data/
+mlflow_data/
+
+# Node / Frontend
+frontend/node_modules/
+frontend/.next/
+frontend/out/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Test / Coverage
+.coverage
+htmlcov/
+.pytest_cache/
+reports/
+
+# Scrapy
+etl/pokepedia_scraper/httpcache/
+etl/pokepedia_scraper/.scrapy/
+
+# Claude Code
+.claude/

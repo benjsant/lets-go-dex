@@ -1,0 +1,40 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+dist/
+build/
+.venv/
+venv/
+
+# Node / Frontend
+frontend/node_modules/
+frontend/.next/
+frontend/.turbo/
+frontend/out/
+
+# Data (large files, not needed in image)
+data/audio_cache/
+*.wav
+*.mp3
+
+# Git & IDE
+.git/
+.gitignore
+.env
+.env.*
+!.env.example
+.vscode/
+.idea/
+
+# Tests & docs
+tests/
+*.md
+!CLAUDE.md
+
+# Docker (avoid recursive context)
+docker-compose*.yml
+docker/
