@@ -91,14 +91,14 @@ def seeded_db(test_engine):
     session.add_all([type_feu, type_eau, type_plante, type_normal])
     session.flush()
 
-    # Type effectiveness
+    # Type effectiveness (atk, def, multiplier)
     rules = [
-        TypeEffectiveness(attacking_type_id=1, defending_type_id=3, multiplier=2.0),   # Feu > Plante
-        TypeEffectiveness(attacking_type_id=1, defending_type_id=2, multiplier=0.5),   # Feu < Eau
-        TypeEffectiveness(attacking_type_id=2, defending_type_id=1, multiplier=2.0),   # Eau > Feu
-        TypeEffectiveness(attacking_type_id=3, defending_type_id=2, multiplier=2.0),   # Plante > Eau
-        TypeEffectiveness(attacking_type_id=2, defending_type_id=3, multiplier=0.5),   # Eau < Plante
-        TypeEffectiveness(attacking_type_id=3, defending_type_id=1, multiplier=0.5),   # Plante < Feu
+        TypeEffectiveness(attacking_type_id=1, defending_type_id=3, multiplier=2.0),
+        TypeEffectiveness(attacking_type_id=1, defending_type_id=2, multiplier=0.5),
+        TypeEffectiveness(attacking_type_id=2, defending_type_id=1, multiplier=2.0),
+        TypeEffectiveness(attacking_type_id=3, defending_type_id=2, multiplier=2.0),
+        TypeEffectiveness(attacking_type_id=2, defending_type_id=3, multiplier=0.5),
+        TypeEffectiveness(attacking_type_id=3, defending_type_id=1, multiplier=0.5),
     ]
     session.add_all(rules)
     session.flush()
@@ -130,8 +130,12 @@ def seeded_db(test_engine):
     session.flush()
 
     # Species
-    species_salameche = PokemonSpecies(id=1, pokedex_number=4, name_fr="Salamèche", name_en="Charmander")
-    species_carapuce = PokemonSpecies(id=2, pokedex_number=7, name_fr="Carapuce", name_en="Squirtle")
+    species_salameche = PokemonSpecies(
+        id=1, pokedex_number=4, name_fr="Salamèche", name_en="Charmander",
+    )
+    species_carapuce = PokemonSpecies(
+        id=2, pokedex_number=7, name_fr="Carapuce", name_en="Squirtle",
+    )
     session.add_all([species_salameche, species_carapuce])
     session.flush()
 
@@ -172,16 +176,22 @@ def seeded_db(test_engine):
 
     # Pokemon moves
     session.add_all([
-        PokemonMove(id=1, pokemon_id=1, move_id=1, learn_method_id=1, learn_level=7),   # Salamèche apprend Flammèche
-        PokemonMove(id=2, pokemon_id=2, move_id=2, learn_method_id=1, learn_level=7),   # Carapuce apprend Pistolet à O
-        PokemonMove(id=3, pokemon_id=2, move_id=1, learn_method_id=2, learn_level=None),  # Carapuce apprend Flammèche par CT
+        PokemonMove(id=1, pokemon_id=1, move_id=1, learn_method_id=1, learn_level=7),
+        PokemonMove(id=2, pokemon_id=2, move_id=2, learn_method_id=1, learn_level=7),
+        PokemonMove(id=3, pokemon_id=2, move_id=1, learn_method_id=2, learn_level=None),
     ])
     session.flush()
 
     # Descriptions
     session.add_all([
-        PokemonDescription(id=1, pokemon_id=1, language="fr", text="Il préfère les choses chaudes."),
-        PokemonDescription(id=2, pokemon_id=2, language="fr", text="Il se cache dans sa carapace."),
+        PokemonDescription(
+            id=1, pokemon_id=1, language="fr",
+            text="Il préfère les choses chaudes.",
+        ),
+        PokemonDescription(
+            id=2, pokemon_id=2, language="fr",
+            text="Il se cache dans sa carapace.",
+        ),
     ])
     session.flush()
 

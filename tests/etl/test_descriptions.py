@@ -24,7 +24,11 @@ def test_fetch_french_description_preferred_version():
     mock_response.json.return_value = {
         "flavor_text_entries": [
             {"flavor_text": "Texte X", "language": {"name": "fr"}, "version": {"name": "x"}},
-            {"flavor_text": "Texte LGP", "language": {"name": "fr"}, "version": {"name": "lets-go-pikachu"}},
+            {
+                "flavor_text": "Texte LGP",
+                "language": {"name": "fr"},
+                "version": {"name": "lets-go-pikachu"},
+            },
         ]
     }
 

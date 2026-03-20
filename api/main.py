@@ -56,7 +56,7 @@ def health_check():
 @app.get("/metrics", tags=["system"])
 def metrics():
     """Prometheus metrics endpoint."""
-    from prometheus_client import generate_latest, CONTENT_TYPE_LATEST
+    from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
     from starlette.responses import Response
     return Response(
         content=generate_latest(),

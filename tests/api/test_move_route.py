@@ -55,7 +55,7 @@ def test_get_move_detail_pokemon_learners(seeded_client):
     learners = data["pokemon_learners"]
     # Flammèche: Salamèche (level_up) + Carapuce (ct)
     assert len(learners) == 2
-    names = {l["pokemon_name"] for l in learners}
+    names = {entry["pokemon_name"] for entry in learners}
     assert "Salamèche" in names
     assert "Carapuce" in names
 
@@ -64,10 +64,10 @@ def test_get_move_detail_learner_methods(seeded_client):
     """Learners include correct learn method and level."""
     data = seeded_client.get("/moves/1").json()
     learners = data["pokemon_learners"]
-    salameche = next(l for l in learners if l["pokemon_name"] == "Salamèche")
+    salameche = next(e for e in learners if e["pokemon_name"] == "Salamèche")
     assert salameche["learn_method"] == "level_up"
     assert salameche["learn_level"] == 7
-    carapuce = next(l for l in learners if l["pokemon_name"] == "Carapuce")
+    carapuce = next(e for e in learners if e["pokemon_name"] == "Carapuce")
     assert carapuce["learn_method"] == "ct"
     assert carapuce["learn_level"] is None
 
@@ -76,7 +76,7 @@ def test_get_move_detail_learners_sorted(seeded_client):
     """Learners are sorted by pokedex number."""
     data = seeded_client.get("/moves/1").json()
     learners = data["pokemon_learners"]
-    pokedex_nums = [l["pokedex_number"] for l in learners]
+    pokedex_nums = [e["pokedex_number"] for e in learners]
     assert pokedex_nums == sorted(pokedex_nums)
 
 
