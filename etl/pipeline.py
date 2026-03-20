@@ -7,11 +7,12 @@ Phases:
     4. Extract: Pokepedia scraping (LGPE move learnsets)
     5. Transform: inherit previous evolution moves
     6. Transform: inherit Mega Pokemon moves
-    7. Enrich: Pokemon descriptions (for TTS)
+    7a. Enrich: Pokemon descriptions from PokeAPI (fallback)
+    7b. Enrich: Scrape Pokepedia for LGPE descriptions (preferred)
     8. Index: document chunks for RAG vector search
+    9. Generate: TTS audio batch for all descriptions
 """
 
-import sys
 import time
 
 
@@ -62,13 +63,21 @@ def run_pipeline():
     from etl.scripts.etl_post_process import run as post_process
     run_phase(6, "Post-process Mega forms", post_process)
 
-    # Phase 7: Generate Pokemon descriptions
+    # Phase 7a: Fetch descriptions from PokeAPI (fallback)
     from etl.scripts.etl_descriptions import run as gen_descriptions
-    run_phase(7, "Generate Pokemon descriptions", gen_descriptions)
+    run_phase(7, "Fetch Pokemon descriptions from PokeAPI", gen_descriptions)
+
+    # Phase 7b: Scrape Pokepedia for LGPE-specific descriptions (overrides 7a)
+    from etl.scripts.etl_scrape_descriptions import run as scrape_descriptions
+    run_phase(7.5, "Scrape Pokepedia for LGPE descriptions", scrape_descriptions)
 
     # Phase 8: Index documents for RAG
     from etl.scripts.etl_index_documents import run as index_docs
     run_phase(8, "Index documents for RAG vector search", index_docs)
+
+    # Phase 9: Batch-generate TTS audio
+    from etl.scripts.etl_tts_batch import run as tts_batch
+    run_phase(9, "Batch-generate TTS audio", tts_batch)
 
     elapsed_total = time.time() - start_total
     print(f"\n{'=' * 70}")
